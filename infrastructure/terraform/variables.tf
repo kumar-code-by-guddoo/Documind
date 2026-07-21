@@ -30,3 +30,9 @@ variable "certificate_arn" {
   description = "ACM certificate ARN for HTTPS on the ALB"
   type        = string
 }
+
+variable "redis_auth_token" {
+  description = "Auth token for ElastiCache Redis in-transit encryption (16–128 chars)"
+  type        = string
+  sensitive   = true
+}

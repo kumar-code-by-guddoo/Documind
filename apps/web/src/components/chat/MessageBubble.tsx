@@ -1,4 +1,5 @@
 import type { Message, Citation } from '../../types'
+import CopyButton from './CopyButton'
 
 interface MessageBubbleProps {
   message: Message
@@ -53,12 +54,13 @@ export default function MessageBubble({
         className={`max-w-[75%] ${isUser ? 'items-end' : 'items-start'} flex flex-col`}
       >
         <div
-          className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+          className={`relative group rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
             isUser
               ? 'bg-primary-600 text-white rounded-tr-sm'
               : 'bg-gray-100 text-gray-800 rounded-tl-sm'
           }`}
         >
+          {!isUser && <CopyButton text={message.content} />}
           {isUser ? (
             <p className="whitespace-pre-wrap">{message.content}</p>
           ) : (

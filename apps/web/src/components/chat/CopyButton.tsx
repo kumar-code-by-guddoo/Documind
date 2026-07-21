@@ -1,4 +1,3 @@
-// Import and add <CopyButton text={content} /> to MessageBubble once Sprint 2 merges
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 

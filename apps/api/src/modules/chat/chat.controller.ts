@@ -2,17 +2,17 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpException,
   HttpStatus,
-  MessageEvent,
   Param,
   Post,
   Query,
   Request,
-  Sse,
+  Res,
   UseGuards,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
+import { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ChatService } from './chat.service';
 import { RagService } from './rag.service';
@@ -68,13 +68,17 @@ export class ChatController {
   }
 
   // POST /api/chat/:conversationId/message — SSE streaming
-  @Sse('chat/:conversationId/message')
+  @Post('chat/:conversationId/message')
   @UseGuards(JwtAuthGuard)
+  @Header('Content-Type', 'text/event-stream')
+  @Header('Cache-Control', 'no-cache')
+  @Header('Connection', 'keep-alive')
   async streamMessage(
     @Param('conversationId') conversationId: string,
     @Body() dto: SendMessageDto,
     @Request() req: AuthRequest,
-  ): Promise<Observable<MessageEvent>> {
+    @Res() res: Response,
+  ): Promise<void> {
     const userId = req.user.userId;
 
     // 1. Rate limit check
@@ -95,80 +99,58 @@ export class ChatController {
     // 5. Get document IDs from the conversation
     const documentIds = (conversation.documentIds ?? []).map((id) => String(id));
 
-    // 6. Create Observable wrapping the RagService async iterable
-    const observable = new Observable<MessageEvent>((subscriber) => {
-      const ragParams = {
-        question: dto.content,
-        conversationId,
-        userId,
-        documentIds,
-        history,
-      };
+    const ragParams = {
+      question: dto.content,
+      conversationId,
+      userId,
+      documentIds,
+      history,
+    };
 
-      const collectedCitations: CitationDto[] = [];
-      let assistantContent = '';
-      let done = false;
+    const collectedCitations: CitationDto[] = [];
+    let assistantContent = '';
 
-      const runStream = async () => {
-        try {
-          const iterable = this.ragService.query(ragParams);
-          for await (const chunk of iterable) {
-            if (done) break;
-
-            if (chunk.type === 'citation') {
-              collectedCitations.push({
-                chunkId: chunk.chunk.documentId,
-                text: chunk.chunk.text,
-                score: chunk.chunk.score,
-                pageNumber: chunk.chunk.pageNumber,
-              });
-            } else if (chunk.type === 'token') {
-              assistantContent += chunk.content;
-            }
-
-            // 7. On done event: persist assistant message + citations
-            if (chunk.type === 'done') {
-              try {
-                await this.chatService.addMessage(
-                  conversationId,
-                  'assistant',
-                  assistantContent,
-                  collectedCitations,
-                );
-              } catch (persistErr) {
-                // log but don't fail the stream
-                const err = persistErr as Error;
-                subscriber.next({ data: JSON.stringify({ type: 'error', message: 'Failed to persist: ' + err.message }) });
-              }
-            }
-
-            // Emit SSE event
-            subscriber.next({ data: JSON.stringify(chunk) } as MessageEvent);
-
-            if (chunk.type === 'done' || chunk.type === 'error') {
-              done = true;
-              subscriber.complete();
-            }
-          }
-
-          if (!done) {
-            subscriber.complete();
-          }
-        } catch (err) {
-          const error = err as Error;
-          subscriber.next({ data: JSON.stringify({ type: 'error', message: error.message }) } as MessageEvent);
-          subscriber.complete();
+    try {
+      const iterable = this.ragService.query(ragParams);
+      for await (const chunk of iterable) {
+        if (chunk.type === 'citation') {
+          collectedCitations.push({
+            chunkId: chunk.chunk.documentId,
+            text: chunk.chunk.text,
+            score: chunk.chunk.score,
+            pageNumber: chunk.chunk.pageNumber,
+          });
+        } else if (chunk.type === 'token') {
+          assistantContent += chunk.content;
         }
-      };
 
-      runStream().catch((err: Error) => {
-        subscriber.next({ data: JSON.stringify({ type: 'error', message: err.message }) } as MessageEvent);
-        subscriber.complete();
-      });
+        // 6. On done event: persist assistant message + citations
+        if (chunk.type === 'done') {
+          try {
+            await this.chatService.addMessage(
+              conversationId,
+              'assistant',
+              assistantContent,
+              collectedCitations,
+            );
+          } catch (persistErr) {
+            const err = persistErr as Error;
+            res.write(`data: ${JSON.stringify({ type: 'error', message: 'Failed to persist: ' + err.message })}\n\n`);
+          }
+        }
 
-      return () => { done = true; };
-    });
+        // Emit SSE event
+        res.write(`data: ${JSON.stringify(chunk)}\n\n`);
 
-    return observable;
+        if (chunk.type === 'done' || chunk.type === 'error') {
+          break;
+        }
+      }
+    } catch (err) {
+      const error = err as Error;
+      res.write(`data: ${JSON.stringify({ type: 'error', message: error.message })}\n\n`);
+    }
+
+    res.end();
   }
 }

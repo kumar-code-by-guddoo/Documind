@@ -104,21 +104,8 @@ export class ChatService {
     return conversation;
   }
 
-  // Legacy methods kept for backward compatibility
+  // Legacy method kept for backward compatibility
   async findConversationsByUser(userId: string): Promise<ConversationDocument[]> {
     return this.getConversations(userId);
-  }
-
-  async findMessagesByConversation(
-    conversationId: string,
-    limit = 50,
-    skip = 0,
-  ): Promise<MessageDocument[]> {
-    return this.messageModel
-      .find({ conversationId: new Types.ObjectId(conversationId) })
-      .sort({ createdAt: 1 })
-      .skip(skip)
-      .limit(limit)
-      .exec();
   }
 }

@@ -16,6 +16,16 @@ resource "aws_secretsmanager_secret" "mongodb_uri" {
   name = "${var.app_name}/${var.environment}/MONGODB_URI"
 }
 
+resource "aws_secretsmanager_secret" "redis_auth_token" {
+  name        = "${var.app_name}/${var.environment}/REDIS_AUTH_TOKEN"
+  description = "Auth token for ElastiCache Redis transit encryption"
+}
+
+resource "aws_secretsmanager_secret_version" "redis_auth_token" {
+  secret_id     = aws_secretsmanager_secret.redis_auth_token.id
+  secret_string = var.redis_auth_token
+}
+
 # ── Outputs — ARNs for use in ECS task definition ─────────────────────────────
 
 output "jwt_secret_arn" {

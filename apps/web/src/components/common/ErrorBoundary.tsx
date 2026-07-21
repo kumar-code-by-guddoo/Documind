@@ -44,7 +44,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               Something went wrong
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-              {this.state.error?.message ?? 'An unexpected error occurred.'}
+              An unexpected error occurred. Please reload the page.
             </p>
             <button
               onClick={() => window.location.reload()}
