@@ -1,0 +1,65 @@
+# ─── Environment & Secrets ───────────────────────────────────────────────────
+# Root .env has real API keys — always ignore
+.env
+.env.local
+.env.*.local
+# Keep the templates and the frontend env (no secrets)
+!.env.example
+!.env.production
+!apps/web/.env
+!apps/web/.env.production
+
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Build Outputs ────────────────────────────────────────────────────────────
+dist/
+build/
+out/
+
+# ─── NestJS ──────────────────────────────────────────────────────────────────
+apps/api/dist/
+
+# ─── Vite / Frontend ─────────────────────────────────────────────────────────
+apps/web/dist/
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ─── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Editor ──────────────────────────────────────────────────────────────────
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ─── Testing ──────────────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ─── Docker volumes (if using local bind mounts) ─────────────────────────────
+mongo_data/
+redis_data/
+
+# ─── Terraform state (keep .tf files, ignore state/secrets) ──────────────────
+infrastructure/terraform/.terraform/
+infrastructure/terraform/*.tfstate
+infrastructure/terraform/*.tfstate.backup
+infrastructure/terraform/*.tfvars
+infrastructure/terraform/.terraform.lock.hcl
+
+# ─── Misc ─────────────────────────────────────────────────────────────────────
+.cache/
+tmp/
